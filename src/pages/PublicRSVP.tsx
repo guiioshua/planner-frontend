@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { BotanicalAccent } from "@/components/BotanicalAccent";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { CoverImageViewer } from "@/components/public/CoverImageViewer";
 import { RSVPPersonRow } from "@/components/public/RSVPPersonRow";
@@ -62,7 +63,7 @@ export default function PublicRSVP() {
       toast.success("Presença confirmada!");
     } catch (err) {
       console.error(err);
-      toast.error("Erro ao confirmar presença");
+      toast.error(errorMessage(err, "Erro ao confirmar presença"));
     } finally {
       setIsSubmitting(false);
     }
