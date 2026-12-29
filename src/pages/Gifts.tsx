@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Gift as GiftIcon, QrCode, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/api";
 import { GiftCard } from "@/components/GiftCard";
 import { GiftFormDialog } from "@/components/gifts/GiftFormDialog";
 import { formatCurrency } from "@/lib/utils";
@@ -64,7 +65,7 @@ export default function Gifts() {
       setDialogOpen(false);
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao salvar presente");
+      toast.error(errorMessage(error, "Erro ao salvar presente"));
     }
   }
 
@@ -72,8 +73,8 @@ export default function Gifts() {
     try {
       await deleteGift(id);
       toast.success("Presente removido");
-    } catch {
-      toast.error("Erro ao remover presente");
+    } catch (error) {
+      toast.error(errorMessage(error, "Erro ao remover presente"));
     }
   }
 
@@ -86,8 +87,8 @@ export default function Gifts() {
     try {
       await saveConfig({ pixKey: pixKey.trim(), receiverName: receiverName.trim() || undefined });
       toast.success("Chave Pix salva com sucesso!");
-    } catch {
-      toast.error("Erro ao salvar configuração Pix.");
+    } catch (error) {
+      toast.error(errorMessage(error, "Erro ao salvar configuração Pix."));
     } finally {
       setSavingConfig(false);
     }
@@ -96,8 +97,8 @@ export default function Gifts() {
   async function handleToggleStatus(id: string, current: "PENDENTE" | "CONFIRMADO") {
     try {
       await updateStatus(id, current === "PENDENTE" ? "CONFIRMADO" : "PENDENTE");
-    } catch {
-      toast.error("Erro ao atualizar status.");
+    } catch (error) {
+      toast.error(errorMessage(error, "Erro ao atualizar status."));
     }
   }
 

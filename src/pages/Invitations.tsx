@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/table";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/api";
 import { InvitationTableRow } from "@/components/invitations/InvitationTableRow";
 import { InvitationFormDialog } from "@/components/invitations/InvitationFormDialog";
 
@@ -48,7 +49,7 @@ export default function Invitations() {
       setDialogOpen(false);
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao salvar convite");
+      toast.error(errorMessage(error, "Erro ao salvar convite"));
     }
   }
 

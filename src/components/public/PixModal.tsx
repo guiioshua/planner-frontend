@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { generatePixPayload } from "@/utils/PixUtils";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/api";
 
 interface PixModalProps {
     open: boolean;
@@ -58,8 +59,8 @@ export function PixModal({
             toast.success("Pagamento registrado! O noivo irá confirmar em breve. 💚");
             onOpenChange(false);
             setAmountStr("");
-        } catch {
-            toast.error("Erro ao registrar o pagamento. Tente novamente.");
+        } catch (error) {
+            toast.error(errorMessage(error, "Erro ao registrar o pagamento. Tente novamente."));
         } finally {
             setSubmitting(false);
         }

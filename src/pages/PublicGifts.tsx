@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { BotanicalAccent } from "@/components/BotanicalAccent";
 import { Loader2, QrCode } from "lucide-react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { ApiError, errorMessage } from "@/lib/api";
 import { useState } from "react";
 import { PublicGiftCard } from "@/components/PublicGiftCard";
 import { GiftConfirmDialog } from "@/components/public/GiftConfirmDialog";
@@ -16,6 +18,7 @@ export default function PublicGifts() {
   const { visibleGifts, chooseGift } = useApp();
   const { data: invitation, isLoading } = useRsvpBySlug(slug);
   const { pixConfig, createTransaction } = usePix();
+  const queryClient = useQueryClient();
 
   const [choosingId, setChoosingId] = useState<string | null>(null);
   const [confirmGiftId, setConfirmGiftId] = useState<string | null>(null);
@@ -66,7 +69,12 @@ export default function PublicGifts() {
       toast.success("Obrigado! O presente foi marcado como escolhido.");
     } catch (error) {
       console.error(error);
-      toast.error("Não foi possível marcar o presente. Tente novamente.");
+      if (error instanceof ApiError && error.code === "GIFT_ALREADY_CHOSEN") {
+        toast.error("Este presente acabou de ser escolhido por outro convidado.");
+        queryClient.invalidateQueries({ queryKey: ["gifts"] });
+      } else {
+        toast.error(errorMessage(error, "Não foi possível marcar o presente. Tente novamente."));
+      }
     } finally {
       setChoosingId(null);
     }

@@ -7,6 +7,7 @@ import {
 import { GuestFilters } from "@/components/guests/GuestFilters";
 import { GuestTableRow } from "@/components/guests/GuestTableRow";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/api";
 
 export default function Guests() {
   const { allGuests, confirmRSVP } = useApp();
@@ -19,7 +20,7 @@ export default function Guests() {
       toast.success(`Status de ${guest.name} atualizado`);
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao atualizar status");
+      toast.error(errorMessage(error, "Erro ao atualizar status"));
     }
   };
 

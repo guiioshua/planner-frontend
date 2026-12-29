@@ -6,6 +6,32 @@ if (!import.meta.env.VITE_API_BASE_URL && import.meta.env.DEV) {
   console.warn("VITE_API_BASE_URL is not defined. Falling back to localhost for development.");
 }
 
+const GENERIC_ERROR_MESSAGE = "Não foi possível concluir a operação.";
+
+export interface FieldError {
+  field: string;
+  message: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+    public readonly fieldErrors: FieldError[] = [],
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+    return error.message;
+  }
+  return fallback;
+}
+
 async function http<T>(input: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
 
@@ -20,8 +46,16 @@ async function http<T>(input: string, init?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `Request failed with status ${res.status}`);
+    const problem = await res.json().catch(() => null);
+    if (problem && typeof problem === "object") {
+      throw new ApiError(
+        res.status,
+        problem.code ?? "UNKNOWN",
+        problem.detail ?? GENERIC_ERROR_MESSAGE,
+        Array.isArray(problem.errors) ? problem.errors : [],
+      );
+    }
+    throw new ApiError(res.status, "UNKNOWN", GENERIC_ERROR_MESSAGE);
   }
 
   if (res.status === 204) {

@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Plus } from "lucide-react";
-import { addGuestToInvitation } from "@/lib/api";
+import { addGuestToInvitation, errorMessage } from "@/lib/api";
 import { toast } from "sonner";
 
 interface AddGuestFormProps {
@@ -37,7 +37,7 @@ export function AddGuestForm({ slug, onAdded }: AddGuestFormProps) {
             onAdded();
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao adicionar pessoa");
+            toast.error(errorMessage(error, "Erro ao adicionar pessoa"));
         } finally {
             setIsAdding(false);
         }
