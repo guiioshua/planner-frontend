@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import type { Gift } from "@/types";
+import type { GiftInput } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +13,7 @@ interface GiftFormDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     editing: Gift | null;
-    onSave: (data: Omit<Gift, "id"> & { status: Gift["status"] }) => void;
+    onSave: (data: GiftInput) => void;
 }
 
 export function GiftFormDialog({ open, onOpenChange, editing, onSave }: GiftFormDialogProps) {
@@ -42,8 +43,7 @@ export function GiftFormDialog({ open, onOpenChange, editing, onSave }: GiftForm
 
     function handleSave() {
         if (!name.trim()) return;
-        const resolvedCategory = category.trim() || "Padrão";
-        onSave({ name, imageUrl, purchaseLink, visible, category: resolvedCategory, status: editing?.status ?? "AVAILABLE", chosenByFamilyName: editing?.chosenByFamilyName ?? null });
+        onSave({ name, imageUrl, purchaseLink, visible, category: category.trim() || null });
     }
 
     return (
@@ -67,8 +67,8 @@ export function GiftFormDialog({ open, onOpenChange, editing, onSave }: GiftForm
                     <div><Label>URL de Compra</Label><Input value={purchaseLink} onChange={(e) => setPurchaseLink(e.target.value)} /></div>
                     <div>
                         <Label>Categoria</Label>
-                        <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Ex: A, Barato, Utensílios" />
-                        <p className="text-[10px] text-muted-foreground mt-1">Uma única categoria. Deve coincidir com uma das categorias do convite.</p>
+                        <Input value={category} onChange={(e) => setCategory(e.target.value)} />
+                        <p className="text-[10px] text-muted-foreground mt-1">Uma única categoria. Em branco, o presente fica visível para todos os convites.</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <Switch checked={visible} onCheckedChange={setVisible} />

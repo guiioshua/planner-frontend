@@ -8,6 +8,7 @@ import { X } from "lucide-react";
 import { RSVP_STATUS_COLORS } from "@/lib/constants";
 
 export interface PersonFormData {
+    id?: string;
     name: string;
     phone: string;
     status: RSVPStatus;

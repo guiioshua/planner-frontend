@@ -1,23 +1,35 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Vendor, BudgetStats } from "@/types";
 import {
   createVendor,
   deleteVendorApi,
+  getBudget,
   getVendors,
+  updateBudget,
   updateVendorApi,
 } from "@/lib/api";
 import { mapVendor } from "@/lib/mappers";
 
 export function useVendors() {
   const queryClient = useQueryClient();
-  const [totalBudget, setTotalBudget] = useState<number>(0);
 
   const vendorsQuery = useQuery({
     queryKey: ["vendors"],
     queryFn: async () => {
       const data = await getVendors();
       return data.map(mapVendor);
+    },
+  });
+
+  const budgetQuery = useQuery({
+    queryKey: ["budget"],
+    queryFn: () => getBudget(),
+  });
+
+  const budgetMutation = useMutation({
+    mutationFn: (total: number) => updateBudget(total),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["budget"], data);
     },
   });
 
@@ -48,6 +60,7 @@ export function useVendors() {
   });
 
   const vendors = vendorsQuery.data ?? [];
+  const totalBudget = budgetQuery.data?.total ?? 0;
 
   const servicesTotal = vendors.reduce((s, v) => s + v.totalPrice, 0);
   const totalPaid = vendors.reduce((s, v) => s + v.amountPaid, 0);
@@ -59,6 +72,7 @@ export function useVendors() {
     remaining: Math.max(totalBudget - totalPaid, 0),
   };
 
+  const setTotalBudget = (total: number) => budgetMutation.mutateAsync(total);
   const addVendor = (data: Omit<Vendor, "id">) => addMutation.mutateAsync(data);
   const updateVendor = (id: string, data: Partial<Omit<Vendor, "id">>) =>
     updateMutation.mutateAsync({ id, data });

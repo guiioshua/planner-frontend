@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useRsvpBySlug } from "@/hooks/useRsvpBySlug";
 import { useApp } from "@/context/AppContext";
 import { RSVPStatus } from "@/types";
 import { Button } from "@/components/ui/button";
 import { BotanicalAccent } from "@/components/BotanicalAccent";
-import { Loader2 } from "lucide-react";
+import { Gift, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,6 +19,7 @@ export default function PublicRSVP() {
   const { confirmRSVP } = useApp();
   const { data: invitation, isLoading, error } = useRsvpBySlug(slug);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [statuses, setStatuses] = useState<Record<string, RSVPStatus>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -111,6 +112,12 @@ export default function PublicRSVP() {
         {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
         Confirmar
       </Button>
+
+      {invitation.people.some((p) => p.status === "confirmed") && (
+        <Button variant="outline" className="border-foreground/20 mt-4" onClick={() => navigate(`/gifts/${slug}`)}>
+          <Gift className="h-4 w-4 mr-2" /> Ver Lista de Presentes
+        </Button>
+      )}
 
       <BotanicalAccent variant="branch" className="w-48 mt-16 opacity-20" />
     </div>

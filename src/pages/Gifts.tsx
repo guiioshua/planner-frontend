@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import { useApp } from "@/context/AppContext";
 import { usePix } from "@/hooks/usePix";
 import { Gift } from "@/types";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,14 +13,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Gift as GiftIcon, QrCode, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { errorMessage } from "@/lib/api";
+import { GiftInput, errorMessage } from "@/lib/api";
 import { GiftCard } from "@/components/GiftCard";
 import { GiftFormDialog } from "@/components/gifts/GiftFormDialog";
 import { formatCurrency } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const PIX_KEY_FORMAT =
+  /^(\d{11}|\d{14}|\+55\d{10,11}|[^@\s]+@[^@\s]+\.[^@\s]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const PIX_RECEIVER_NAME_MAX = 25;
+
 export default function Gifts() {
-  const { gifts, addGift, updateGift, deleteGift, toggleVisible } = useApp();
+  const { gifts, addGift, updateGift, deleteGift, releaseGift, toggleVisible } = useApp();
   const {
     pixConfig,
     transactions,
@@ -29,6 +37,7 @@ export default function Gifts() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Gift | null>(null);
+  const [releasing, setReleasing] = useState<Gift | null>(null);
 
   // Pix config form state
   const [pixKey, setPixKey] = useState(pixConfig?.pixKey ?? "");
@@ -53,13 +62,13 @@ export default function Gifts() {
     setDialogOpen(true);
   }
 
-  async function handleSave(data: Omit<Gift, "id">) {
+  async function handleSave(data: GiftInput) {
     try {
       if (editing) {
-        await updateGift(editing.id, { name: data.name, imageUrl: data.imageUrl, purchaseLink: data.purchaseLink, visible: data.visible, category: data.category });
+        await updateGift(editing.id, data);
         toast.success("Presente atualizado");
       } else {
-        await addGift({ name: data.name, imageUrl: data.imageUrl, purchaseLink: data.purchaseLink, visible: data.visible, category: data.category, status: "AVAILABLE" });
+        await addGift(data);
         toast.success("Presente adicionado");
       }
       setDialogOpen(false);
@@ -78,14 +87,40 @@ export default function Gifts() {
     }
   }
 
+  async function confirmRelease() {
+    if (!releasing) return;
+    try {
+      await releaseGift(releasing.id);
+      toast.success("Presente liberado");
+    } catch (error) {
+      toast.error(errorMessage(error, "Erro ao liberar presente"));
+    } finally {
+      setReleasing(null);
+    }
+  }
+
   async function handleSavePixConfig() {
-    if (!pixKey.trim()) {
+    const key = pixKey.trim();
+    const name = receiverName.trim();
+    if (!key) {
       toast.error("A chave Pix não pode ser vazia.");
+      return;
+    }
+    if (!PIX_KEY_FORMAT.test(key)) {
+      toast.error("Informe um CPF, CNPJ, telefone (+55...), e-mail ou chave aleatória válidos.");
+      return;
+    }
+    if (!name) {
+      toast.error("Informe o nome do recebedor.");
+      return;
+    }
+    if (name.length > PIX_RECEIVER_NAME_MAX) {
+      toast.error(`O nome do recebedor pode ter no máximo ${PIX_RECEIVER_NAME_MAX} caracteres.`);
       return;
     }
     setSavingConfig(true);
     try {
-      await saveConfig({ pixKey: pixKey.trim(), receiverName: receiverName.trim() || undefined });
+      await saveConfig({ pixKey: key, receiverName: name });
       toast.success("Chave Pix salva com sucesso!");
     } catch (error) {
       toast.error(errorMessage(error, "Erro ao salvar configuração Pix."));
@@ -127,10 +162,24 @@ export default function Gifts() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {gifts.map((g) => (
-              <GiftCard key={g.id} gift={g} onEdit={openEdit} onDelete={handleDelete} onToggleVisible={toggleVisible} />
+              <GiftCard key={g.id} gift={g} onEdit={openEdit} onDelete={handleDelete} onToggleVisible={toggleVisible} onRelease={setReleasing} />
             ))}
           </div>
           <GiftFormDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} onSave={handleSave} />
+          <AlertDialog open={!!releasing} onOpenChange={(open) => !open && setReleasing(null)}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="font-serif">Liberar presente?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  O presente "{releasing?.name}" voltará a ficar disponível e a escolha de {releasing?.chosenByFamilyName ?? "quem o escolheu"} será desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={confirmRelease}>Liberar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </TabsContent>
 
         {/* ---- Pix Tab ---- */}
@@ -154,9 +203,10 @@ export default function Gifts() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pix-receiver">Nome do Recebedor (opcional)</Label>
+                <Label htmlFor="pix-receiver">Nome do Recebedor</Label>
                 <Input
                   id="pix-receiver"
+                  maxLength={PIX_RECEIVER_NAME_MAX}
                   placeholder="Ex: Guilherme e Noiva"
                   value={receiverName}
                   onChange={(e) => setReceiverName(e.target.value)}
@@ -221,7 +271,7 @@ export default function Gifts() {
                     <tbody>
                       {transactions.map((t) => (
                         <tr key={t.id} className="border-b last:border-0">
-                          <td className="py-3 font-medium">{t.invitationName}</td>
+                          <td className="py-3 font-medium">{t.payerName}</td>
                           <td className="py-3">{formatCurrency(t.amount)}</td>
                           <td className="py-3">
                             <Select

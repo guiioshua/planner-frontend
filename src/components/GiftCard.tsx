@@ -3,16 +3,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Pencil, ExternalLink, Trash2 } from "lucide-react";
+import { Pencil, ExternalLink, Trash2, Undo2 } from "lucide-react";
 
 interface GiftCardProps {
     gift: Gift;
     onEdit: (gift: Gift) => void;
     onDelete: (id: string) => void;
     onToggleVisible: (id: string) => void;
+    onRelease: (gift: Gift) => void;
 }
 
-export function GiftCard({ gift: g, onEdit, onDelete, onToggleVisible }: GiftCardProps) {
+export function GiftCard({ gift: g, onEdit, onDelete, onToggleVisible, onRelease }: GiftCardProps) {
     return (
         <Card className={`border border-border/50 shadow-none overflow-hidden ${!g.visible ? "opacity-60" : ""}`}>
             {g.imageUrl && (
@@ -29,7 +30,7 @@ export function GiftCard({ gift: g, onEdit, onDelete, onToggleVisible }: GiftCar
                 <div className="flex justify-between items-start">
                     <div className="flex flex-col">
                         <h3 className="font-serif text-lg leading-tight">{g.name}</h3>
-                        <Badge variant="outline" className="w-fit mt-1 text-[10px]">{g.category}</Badge>
+                        {g.category && <Badge variant="outline" className="w-fit mt-1 text-[10px]">{g.category}</Badge>}
                     </div>
                     {g.status === "AVAILABLE" ? (
                         <Badge variant="outline" className="text-[10px] ml-2 shrink-0">Livre</Badge>
@@ -50,6 +51,11 @@ export function GiftCard({ gift: g, onEdit, onDelete, onToggleVisible }: GiftCar
                         <span className="text-xs text-muted-foreground">{g.visible ? "Visível" : "Oculto"}</span>
                     </div>
                     <div className="flex gap-1">
+                        {g.status === "CHOSEN" && (
+                            <Button variant="ghost" size="icon" title="Liberar presente" onClick={() => onRelease(g)}>
+                                <Undo2 className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
                         <Button variant="ghost" size="icon" onClick={() => onEdit(g)}>
                             <Pencil className="h-3.5 w-3.5" />
                         </Button>

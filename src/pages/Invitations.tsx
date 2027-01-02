@@ -7,7 +7,11 @@ import {
 } from "@/components/ui/table";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { errorMessage } from "@/lib/api";
+import { ApiError, errorMessage } from "@/lib/api";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { InvitationTableRow } from "@/components/invitations/InvitationTableRow";
 import { InvitationFormDialog } from "@/components/invitations/InvitationFormDialog";
 
@@ -18,6 +22,7 @@ export default function Invitations() {
   const [filter, setFilter] = useState<FilterTab>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Invitation | null>(null);
+  const [deleting, setDeleting] = useState<Invitation | null>(null);
 
   const filtered = filter === "all" ? invitations : invitations.filter((i) => i.type === filter);
 
@@ -50,12 +55,23 @@ export default function Invitations() {
     } catch (error) {
       console.error(error);
       toast.error(errorMessage(error, "Erro ao salvar convite"));
+      if (error instanceof ApiError && (error.code === "INVITATION_STALE" || error.code === "CONCURRENT_UPDATE")) {
+        setDialogOpen(false);
+      }
     }
   }
 
-  function handleDelete(id: string) {
-    deleteInvitation(id);
-    toast.success("Convite removido");
+  async function confirmDelete() {
+    if (!deleting) return;
+    try {
+      await deleteInvitation(deleting.id);
+      toast.success("Convite removido");
+    } catch (error) {
+      console.error(error);
+      toast.error(errorMessage(error, "Erro ao remover convite"));
+    } finally {
+      setDeleting(null);
+    }
   }
 
   function copyLink(slug: string) {
@@ -125,13 +141,28 @@ export default function Invitations() {
               onCopyLink={copyLink}
               onWhatsApp={shareWhatsApp}
               onEdit={openEdit}
-              onDelete={handleDelete}
+              onDelete={(id) => setDeleting(invitations.find((i) => i.id === id) ?? null)}
             />
           ))}
         </TableBody>
       </Table>
 
       <InvitationFormDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} onSave={handleSave} />
+
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-serif">Excluir convite?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O convite de {deleting?.familyName} e todos os seus convidados serão removidos. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

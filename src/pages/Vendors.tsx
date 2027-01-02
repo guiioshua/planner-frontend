@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/table";
 import { Plus, DollarSign } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/api";
 import { BudgetSummaryCards } from "@/components/vendors/BudgetSummaryCards";
 import { VendorTableRow } from "@/components/vendors/VendorTableRow";
 import { VendorFormDialog } from "@/components/vendors/VendorFormDialog";
@@ -28,26 +29,38 @@ export default function Vendors() {
     setDialogOpen(true);
   }
 
-  function handleSave(data: Omit<Vendor, "id">) {
-    if (editing) {
-      updateVendor(editing.id, data);
-      toast.success("Fornecedor atualizado");
-    } else {
-      addVendor(data);
-      toast.success("Fornecedor adicionado");
+  async function handleSave(data: Omit<Vendor, "id">) {
+    try {
+      if (editing) {
+        await updateVendor(editing.id, data);
+        toast.success("Fornecedor atualizado");
+      } else {
+        await addVendor(data);
+        toast.success("Fornecedor adicionado");
+      }
+      setDialogOpen(false);
+    } catch (error) {
+      toast.error(errorMessage(error, "Erro ao salvar fornecedor"));
     }
-    setDialogOpen(false);
   }
 
-  function handleDelete(id: string) {
-    deleteVendor(id);
-    toast.success("Fornecedor removido");
+  async function handleDelete(id: string) {
+    try {
+      await deleteVendor(id);
+      toast.success("Fornecedor removido");
+    } catch (error) {
+      toast.error(errorMessage(error, "Erro ao remover fornecedor"));
+    }
   }
 
-  function handleSaveBudget(value: number) {
-    setTotalBudget(value);
-    toast.success("Orçamento atualizado");
-    setBudgetDialogOpen(false);
+  async function handleSaveBudget(value: number) {
+    try {
+      await setTotalBudget(value);
+      toast.success("Orçamento atualizado");
+      setBudgetDialogOpen(false);
+    } catch (error) {
+      toast.error(errorMessage(error, "Erro ao atualizar orçamento"));
+    }
   }
 
   return (

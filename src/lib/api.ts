@@ -1,4 +1,4 @@
-import { Invitation, Gift, Vendor, RSVPStatus, GiftStatus } from "@/types";
+import { Invitation, Gift, Vendor, RSVPStatus } from "@/types";
 
 const API_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8081/api/v1";
 
@@ -69,6 +69,7 @@ async function http<T>(input: string, init?: RequestInit): Promise<T> {
 
 export interface InvitationApi {
   id: string;
+  version: number;
   familyName: string;
   type: "STANDARD" | "GODPARENT";
   slug: string;
@@ -85,14 +86,31 @@ export interface InvitationApi {
   }[];
 }
 
+export interface RsvpInvitationApi {
+  id: string;
+  familyName: string;
+  slug: string;
+  type: "STANDARD" | "GODPARENT";
+  coverImageUrl: string | null;
+  messageBody: string | null;
+  categories: string[];
+  guests: {
+    id: string;
+    fullName: string;
+    status: "PENDING" | "CONFIRMED" | "DECLINED";
+    isChild: boolean;
+  }[];
+}
+
 export interface CreateInvitationPayload {
+  version?: number;
   familyName: string;
   type: "STANDARD" | "GODPARENT";
   messageBody?: string;
   categories?: string[];
   /** Fallback URL used when no new coverImage file is uploaded. */
   coverImageUrl?: string;
-  guests?: { fullName: string; phone?: string; status?: RSVPStatus; isChild: boolean }[];
+  guests?: { id?: string; fullName: string; phone?: string; status: "PENDING" | "CONFIRMED" | "DECLINED"; isChild: boolean }[];
 }
 
 export async function getInvitations(): Promise<InvitationApi[]> {
@@ -135,29 +153,24 @@ export async function deleteInvitation(id: string): Promise<void> {
   return http<void>(`/invitations/${id}`, { method: "DELETE" });
 }
 
-export async function getInvitationBySlug(slug: string): Promise<InvitationApi> {
-  return http<InvitationApi>(`/rsvp/${slug}`);
+export async function getInvitationBySlug(slug: string): Promise<RsvpInvitationApi> {
+  return http<RsvpInvitationApi>(`/rsvp/${slug}`);
 }
 
-export async function confirmRsvp(slug: string, statuses: Record<string, RSVPStatus>): Promise<InvitationApi> {
-  // Backend espera map guestId -> GuestStatus (enum em caixa alta)
-  const payload = {
-    statuses: Object.fromEntries(
-      Object.entries(statuses).map(([guestId, status]) => [
-        guestId,
-        status.toUpperCase(),
-      ]),
-    ),
-  };
+export async function confirmRsvp(slug: string, statuses: Record<string, RSVPStatus>): Promise<RsvpInvitationApi> {
+  const payload = Object.entries(statuses).map(([guestId, status]) => ({
+    guestId,
+    status: status.toUpperCase(),
+  }));
 
-  return http<InvitationApi>(`/rsvp/${slug}/confirm`, {
-    method: "POST",
+  return http<RsvpInvitationApi>(`/rsvp/${slug}/guests`, {
+    method: "PATCH",
     body: JSON.stringify(payload),
   });
 }
 
-export async function addGuestToInvitation(slug: string, guest: { fullName: string; phone?: string; isChild: boolean; status: RSVPStatus }): Promise<InvitationApi> {
-  return http<InvitationApi>(`/rsvp/${slug}/guests`, {
+export async function addGuestToInvitation(slug: string, guest: { fullName: string; phone?: string; isChild: boolean; status: RSVPStatus }): Promise<RsvpInvitationApi> {
+  return http<RsvpInvitationApi>(`/rsvp/${slug}/guests`, {
     method: "POST",
     body: JSON.stringify({
       fullName: guest.fullName,
@@ -177,51 +190,56 @@ export interface GiftApi {
   imageUrl: string | null;
   status: "AVAILABLE" | "CHOSEN";
   visible: boolean;
-  category: string;
+  category: string | null;
   chosenByFamilyName?: string | null;
 }
+
+export interface RsvpGiftApi {
+  id: string;
+  name: string;
+  purchaseLink: string | null;
+  imageUrl: string | null;
+  status: "AVAILABLE" | "CHOSEN";
+  category: string | null;
+}
+
+export type GiftInput = Omit<Gift, "id" | "status" | "chosenByFamilyName">;
 
 export async function getGifts(): Promise<GiftApi[]> {
   return http<GiftApi[]>("/gifts");
 }
 
-export async function getVisibleGifts(): Promise<GiftApi[]> {
-  return http<GiftApi[]>("/gifts/visible");
+export async function getGiftsForInvitation(slug: string): Promise<RsvpGiftApi[]> {
+  return http<RsvpGiftApi[]>(`/rsvp/${slug}/gifts`);
 }
 
-export async function createGift(payload: Omit<Gift, "id">): Promise<GiftApi> {
-  return http<GiftApi>("/gifts", {
-    method: "POST",
-    body: JSON.stringify({
-      name: payload.name,
-      purchaseLink: payload.purchaseLink,
-      imageUrl: payload.imageUrl,
-      visible: payload.visible,
-      category: payload.category,
-      status: payload.status,
-    }),
+function giftBody(payload: GiftInput): string {
+  return JSON.stringify({
+    name: payload.name,
+    purchaseLink: payload.purchaseLink,
+    imageUrl: payload.imageUrl,
+    visible: payload.visible,
+    category: payload.category,
   });
 }
 
-export async function updateGift(id: string, payload: Partial<Omit<Gift, "id">>): Promise<GiftApi> {
-  return http<GiftApi>(`/gifts/${id}`, {
+export async function createGift(payload: GiftInput): Promise<GiftApi> {
+  return http<GiftApi>("/gifts", { method: "POST", body: giftBody(payload) });
+}
+
+export async function updateGift(id: string, payload: GiftInput): Promise<GiftApi> {
+  return http<GiftApi>(`/gifts/${id}`, { method: "PUT", body: giftBody(payload) });
+}
+
+export async function chooseGiftApi(id: string, invitationSlug: string): Promise<GiftApi> {
+  return http<GiftApi>(`/gifts/${id}/choice`, {
     method: "PUT",
-    body: JSON.stringify({
-      name: payload.name,
-      purchaseLink: payload.purchaseLink,
-      imageUrl: payload.imageUrl,
-      visible: payload.visible,
-      category: payload.category,
-      status: payload.status,
-    }),
+    body: JSON.stringify({ invitationSlug }),
   });
 }
 
-export async function chooseGiftApi(id: string, invitationSlug?: string): Promise<GiftApi> {
-  return http<GiftApi>(`/gifts/${id}/choose`, {
-    method: "PATCH",
-    body: JSON.stringify({ invitationSlug: invitationSlug ?? null }),
-  });
+export async function releaseGiftApi(id: string): Promise<void> {
+  return http<void>(`/gifts/${id}/choice`, { method: "DELETE" });
 }
 
 export async function deleteGiftApi(id: string): Promise<void> {
@@ -237,7 +255,7 @@ export interface VendorApi {
   contactName: string | null;
   contactPhone: string | null;
   price: number;
-  amountPaid: number | null;
+  amountPaid: number;
   notes: string | null;
 }
 
@@ -279,6 +297,21 @@ export async function deleteVendorApi(id: string): Promise<void> {
   return http<void>(`/vendors/${id}`, { method: "DELETE" });
 }
 
+export interface BudgetApi {
+  total: number;
+}
+
+export async function getBudget(): Promise<BudgetApi> {
+  return http<BudgetApi>("/budget");
+}
+
+export async function updateBudget(total: number): Promise<BudgetApi> {
+  return http<BudgetApi>("/budget", {
+    method: "PUT",
+    body: JSON.stringify({ total }),
+  });
+}
+
 // Pix
 
 export interface PixConfigApi {
@@ -289,18 +322,25 @@ export interface PixConfigApi {
 
 export interface PixTransactionApi {
   id: string;
-  invitationId: string;
-  invitationName: string;
+  invitationId: string | null;
+  payerName: string;
   amount: number;
   status: "PENDENTE" | "CONFIRMADO";
   createdAt: string;
 }
 
 export async function getPixConfig(): Promise<PixConfigApi | null> {
-  return http<PixConfigApi | null>("/pix/config");
+  try {
+    return await http<PixConfigApi>("/pix/config");
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "PIX_CONFIG_NOT_FOUND") {
+      return null;
+    }
+    throw error;
+  }
 }
 
-export async function savePixConfig(payload: { pixKey: string; receiverName?: string }): Promise<PixConfigApi> {
+export async function savePixConfig(payload: { pixKey: string; receiverName: string }): Promise<PixConfigApi> {
   return http<PixConfigApi>("/pix/config", {
     method: "PUT",
     body: JSON.stringify(payload),
@@ -311,7 +351,7 @@ export async function getPixTransactions(): Promise<PixTransactionApi[]> {
   return http<PixTransactionApi[]>("/pix/transactions");
 }
 
-export async function createPixTransaction(payload: { invitationId: string; amount: number }): Promise<PixTransactionApi> {
+export async function createPixTransaction(payload: { invitationSlug: string; amount: number }): Promise<PixTransactionApi> {
   return http<PixTransactionApi>("/pix/transactions", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -319,7 +359,8 @@ export async function createPixTransaction(payload: { invitationId: string; amou
 }
 
 export async function updatePixTransactionStatus(id: string, status: "PENDENTE" | "CONFIRMADO"): Promise<PixTransactionApi> {
-  return http<PixTransactionApi>(`/pix/transactions/${id}/status?status=${status}`, {
+  return http<PixTransactionApi>(`/pix/transactions/${id}`, {
     method: "PATCH",
+    body: JSON.stringify({ status }),
   });
 }

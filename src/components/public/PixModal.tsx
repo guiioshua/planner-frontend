@@ -16,7 +16,6 @@ interface PixModalProps {
     onOpenChange: (open: boolean) => void;
     pixKey: string;
     receiverName?: string | null;
-    invitationId: string;
     onConfirmPayment: (amount: number) => Promise<void>;
 }
 
@@ -25,7 +24,6 @@ export function PixModal({
     onOpenChange,
     pixKey,
     receiverName,
-    invitationId,
     onConfirmPayment,
 }: PixModalProps) {
     const [amountStr, setAmountStr] = useState("");

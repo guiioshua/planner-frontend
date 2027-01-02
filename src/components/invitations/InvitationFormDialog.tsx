@@ -45,7 +45,7 @@ export function InvitationFormDialog({ open, onOpenChange, editing, onSave }: In
                 setType(editing.type);
                 setMessage(editing.message);
                 setCategories(editing.categories ? editing.categories.join(", ") : "");
-                setPeople(editing.people.map((p) => ({ name: p.name, phone: p.phone, status: p.status, isChild: p.isChild })));
+                setPeople(editing.people.map((p) => ({ id: p.id, name: p.name, phone: p.phone, status: p.status, isChild: p.isChild })));
                 setPreviewUrl(editing.coverImageUrl);
                 setCoverImageFile(null);
             } else {
@@ -98,13 +98,14 @@ export function InvitationFormDialog({ open, onOpenChange, editing, onSave }: In
         const resolvedCategories = categories.split(",").map(c => c.trim()).filter(c => c);
 
         const payload: Omit<Invitation, "id" | "slug" | "createdAt"> = {
+            version: editing?.version ?? 0,
             familyName,
             type,
             message,
-            categories: resolvedCategories.length > 0 ? resolvedCategories : ["Padrão"],
+            categories: resolvedCategories,
             coverImageUrl: editing?.coverImageUrl || "",
             people: validPeople.map((p) => ({
-                id: crypto.randomUUID(), // Placeholder — server assigns the canonical ID
+                id: p.id ?? "",
                 name: p.name,
                 phone: p.phone,
                 status: p.status,

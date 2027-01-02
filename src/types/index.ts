@@ -11,6 +11,7 @@ export interface Person {
 
 export interface Invitation {
   id: string;
+  version: number;
   slug: string;
   familyName: string;
   type: InvitationType;
@@ -29,7 +30,7 @@ export interface Gift {
   imageUrl: string;
   purchaseLink: string;
   visible: boolean;
-  category: string;
+  category?: string | null;
   status: GiftStatus;
   chosenByFamilyName?: string | null;
 }

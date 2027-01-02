@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getInvitationBySlug } from "@/lib/api";
-import { mapInvitation } from "@/lib/mappers";
+import { mapRsvpInvitation } from "@/lib/mappers";
 
 export function useRsvpBySlug(slug: string | undefined) {
     return useQuery({
@@ -8,7 +8,7 @@ export function useRsvpBySlug(slug: string | undefined) {
         queryFn: async () => {
             if (!slug) throw new Error("Slug is required");
             const data = await getInvitationBySlug(slug);
-            return mapInvitation(data);
+            return mapRsvpInvitation(data);
         },
         enabled: !!slug,
         retry: 1,

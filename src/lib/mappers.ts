@@ -1,21 +1,44 @@
 import type { Invitation, Gift, Vendor, RSVPStatus } from "@/types";
-import type { InvitationApi, GiftApi, VendorApi } from "@/lib/api";
+import type { InvitationApi, RsvpInvitationApi, GiftApi, RsvpGiftApi, VendorApi } from "@/lib/api";
 
 /** Map backend invitation DTO → frontend Invitation model. */
 export function mapInvitation(api: InvitationApi): Invitation {
     return {
         id: api.id,
+        version: api.version,
         slug: api.slug,
         familyName: api.familyName,
         type: api.type === "GODPARENT" ? "godparent" : "standard",
         coverImageUrl: api.coverImageUrl ?? "",
         message: api.messageBody ?? "",
-        categories: api.categories ?? ["A"],
+        categories: api.categories,
         createdAt: api.createdAt,
         people: api.guests.map((g) => ({
             id: g.id,
             name: g.fullName,
             phone: g.phone ?? "",
+            status: g.status.toLowerCase() as RSVPStatus,
+            isChild: g.isChild,
+        })),
+    };
+}
+
+/** Map public RSVP DTO → frontend Invitation model (no phones, no version). */
+export function mapRsvpInvitation(api: RsvpInvitationApi): Invitation {
+    return {
+        id: api.id,
+        version: 0,
+        slug: api.slug,
+        familyName: api.familyName,
+        type: api.type === "GODPARENT" ? "godparent" : "standard",
+        coverImageUrl: api.coverImageUrl ?? "",
+        message: api.messageBody ?? "",
+        categories: api.categories,
+        createdAt: "",
+        people: api.guests.map((g) => ({
+            id: g.id,
+            name: g.fullName,
+            phone: "",
             status: g.status.toLowerCase() as RSVPStatus,
             isChild: g.isChild,
         })),
@@ -30,9 +53,22 @@ export function mapGift(api: GiftApi): Gift {
         imageUrl: api.imageUrl ?? "",
         purchaseLink: api.purchaseLink ?? "",
         visible: api.visible,
-        category: api.category ?? "A",
+        category: api.category ?? null,
         status: api.status,
         chosenByFamilyName: api.chosenByFamilyName ?? null,
+    };
+}
+
+export function mapRsvpGift(api: RsvpGiftApi): Gift {
+    return {
+        id: api.id,
+        name: api.name,
+        imageUrl: api.imageUrl ?? "",
+        purchaseLink: api.purchaseLink ?? "",
+        visible: true,
+        category: api.category ?? null,
+        status: api.status,
+        chosenByFamilyName: null,
     };
 }
 
@@ -45,7 +81,7 @@ export function mapVendor(api: VendorApi): Vendor {
         contact: api.contactName ?? "",
         phone: api.contactPhone ?? "",
         totalPrice: api.price,
-        amountPaid: api.amountPaid ?? 0,
+        amountPaid: api.amountPaid,
         notes: api.notes ?? "",
     };
 }

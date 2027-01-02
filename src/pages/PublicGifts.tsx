@@ -1,12 +1,11 @@
 import { useParams } from "react-router-dom";
-import { useApp } from "@/context/AppContext";
+import { useInvitationGifts } from "@/hooks/useGifts";
 import { usePix } from "@/hooks/usePix";
 import { useRsvpBySlug } from "@/hooks/useRsvpBySlug";
 import { Button } from "@/components/ui/button";
 import { BotanicalAccent } from "@/components/BotanicalAccent";
 import { Loader2, QrCode } from "lucide-react";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useState } from "react";
 import { PublicGiftCard } from "@/components/PublicGiftCard";
@@ -15,10 +14,9 @@ import { PixModal } from "@/components/public/PixModal";
 
 export default function PublicGifts() {
   const { slug } = useParams<{ slug: string }>();
-  const { visibleGifts, chooseGift } = useApp();
+  const { gifts: displayedGifts, chooseGift } = useInvitationGifts(slug);
   const { data: invitation, isLoading } = useRsvpBySlug(slug);
   const { pixConfig, createTransaction } = usePix();
-  const queryClient = useQueryClient();
 
   const [choosingId, setChoosingId] = useState<string | null>(null);
   const [confirmGiftId, setConfirmGiftId] = useState<string | null>(null);
@@ -42,10 +40,6 @@ export default function PublicGifts() {
 
   const hasConfirmed = invitation.people.some((p) => p.status === "confirmed");
 
-  const displayedGifts = visibleGifts.filter((g) =>
-    invitation.categories?.includes(g.category)
-  );
-
   if (!hasConfirmed) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
@@ -65,13 +59,12 @@ export default function PublicGifts() {
     setConfirmGiftId(null);
     setChoosingId(id);
     try {
-      await chooseGift(id, slug);
+      await chooseGift(id);
       toast.success("Obrigado! O presente foi marcado como escolhido.");
     } catch (error) {
       console.error(error);
       if (error instanceof ApiError && error.code === "GIFT_ALREADY_CHOSEN") {
         toast.error("Este presente acabou de ser escolhido por outro convidado.");
-        queryClient.invalidateQueries({ queryKey: ["gifts"] });
       } else {
         toast.error(errorMessage(error, "Não foi possível marcar o presente. Tente novamente."));
       }
@@ -81,8 +74,8 @@ export default function PublicGifts() {
   }
 
   async function handlePixPayment(amount: number) {
-    if (!invitation) return;
-    await createTransaction({ invitationId: invitation.id, amount });
+    if (!slug) return;
+    await createTransaction({ invitationSlug: slug, amount });
   }
 
   const hasPixKey = !!pixConfig?.pixKey;
@@ -137,7 +130,6 @@ export default function PublicGifts() {
           onOpenChange={setPixModalOpen}
           pixKey={pixConfig!.pixKey}
           receiverName={pixConfig?.receiverName}
-          invitationId={invitation.id}
           onConfirmPayment={handlePixPayment}
         />
       )}

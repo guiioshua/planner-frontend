@@ -18,8 +18,11 @@ interface VendorFormDialogProps {
 export function VendorFormDialog({ open, onOpenChange, editing, onSave }: VendorFormDialogProps) {
     const [form, setForm] = useState({ company: "", category: "", contact: "", phone: "", totalPrice: "", amountPaid: "", notes: "" });
 
+    const [error, setError] = useState("");
+
     useEffect(() => {
         if (open) {
+            setError("");
             if (editing) {
                 setForm({
                     company: editing.company, category: editing.category, contact: editing.contact, phone: editing.phone,
@@ -33,9 +36,24 @@ export function VendorFormDialog({ open, onOpenChange, editing, onSave }: Vendor
 
     function handleSave() {
         if (!form.company.trim()) return;
+        if (form.totalPrice.trim() === "" || Number.isNaN(Number(form.totalPrice))) {
+            setError("Informe o preço total.");
+            return;
+        }
+        const totalPrice = Number(form.totalPrice);
+        const amountPaid = Number(form.amountPaid) || 0;
+        if (totalPrice < 0 || amountPaid < 0) {
+            setError("Os valores não podem ser negativos.");
+            return;
+        }
+        if (amountPaid > totalPrice) {
+            setError("O valor pago não pode ser maior que o preço total.");
+            return;
+        }
+        setError("");
         onSave({
             company: form.company, category: form.category, contact: form.contact, phone: form.phone,
-            totalPrice: Number(form.totalPrice) || 0, amountPaid: Number(form.amountPaid) || 0, notes: form.notes,
+            totalPrice, amountPaid, notes: form.notes,
         });
     }
 
@@ -55,6 +73,7 @@ export function VendorFormDialog({ open, onOpenChange, editing, onSave }: Vendor
                         <div><Label>Preço Total</Label><Input type="number" value={form.totalPrice} onChange={(e) => setForm({ ...form, totalPrice: e.target.value })} /></div>
                         <div><Label>Valor Pago</Label><Input type="number" value={form.amountPaid} onChange={(e) => setForm({ ...form, amountPaid: e.target.value })} /></div>
                     </div>
+                    {error && <p className="text-sm text-destructive">{error}</p>}
                     <div><Label>Observações</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} /></div>
                 </div>
                 <DialogFooter>

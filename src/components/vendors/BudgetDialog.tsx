@@ -14,7 +14,7 @@ interface BudgetDialogProps {
     onOpenChange: (open: boolean) => void;
     currentBudget: number;
     budgetStats: BudgetStats;
-    onSave: (value: number) => void;
+    onSave: (value: number) => void | Promise<void>;
 }
 
 export function BudgetDialog({ open, onOpenChange, currentBudget, budgetStats, onSave }: BudgetDialogProps) {

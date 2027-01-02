@@ -2,14 +2,16 @@ import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift } from "@/types";
 import {
+  GiftInput,
   createGift,
   deleteGiftApi,
-  getVisibleGifts,
   getGifts,
+  getGiftsForInvitation,
   updateGift,
   chooseGiftApi,
+  releaseGiftApi,
 } from "@/lib/api";
-import { mapGift } from "@/lib/mappers";
+import { mapGift, mapRsvpGift } from "@/lib/mappers";
 
 export function useGifts() {
   const queryClient = useQueryClient();
@@ -22,49 +24,28 @@ export function useGifts() {
     },
   });
 
-  const visibleGiftsQuery = useQuery({
-    queryKey: ["gifts", "visible"],
-    queryFn: async () => {
-      const data = await getVisibleGifts();
-      return data.map(mapGift);
-    },
-  });
+  const replaceGift = (updatedGift: Gift) =>
+    queryClient.setQueryData<Gift[]>(["gifts"], (prev = []) =>
+      prev.map((g) => (g.id === updatedGift.id ? updatedGift : g))
+    );
 
   const addMutation = useMutation({
-    mutationFn: (data: Omit<Gift, "id">) => createGift(data).then(mapGift),
+    mutationFn: (data: GiftInput) => createGift(data).then(mapGift),
     onSuccess: (newGift) => {
       queryClient.setQueryData<Gift[]>(["gifts"], (prev = []) => [...prev, newGift]);
-      queryClient.setQueryData<Gift[]>(["gifts", "visible"], (prev = []) =>
-        newGift.visible ? [...prev, newGift] : prev
-      );
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: (payload: { id: string; data: Partial<Omit<Gift, "id">> }) =>
+    mutationFn: (payload: { id: string; data: GiftInput }) =>
       updateGift(payload.id, payload.data).then(mapGift),
-    onSuccess: (updatedGift) => {
-      queryClient.setQueryData<Gift[]>(["gifts"], (prev = []) =>
-        prev.map((g) => (g.id === updatedGift.id ? updatedGift : g))
-      );
-      queryClient.setQueryData<Gift[]>(["gifts", "visible"], (prev = []) => {
-        const filtered = prev.filter((g) => g.id !== updatedGift.id);
-        return updatedGift.visible ? [...filtered, updatedGift] : filtered;
-      });
-    },
+    onSuccess: replaceGift,
   });
 
-  const chooseMutation = useMutation({
-    mutationFn: ({ id, slug }: { id: string; slug?: string }) =>
-      chooseGiftApi(id, slug).then(mapGift),
-    onSuccess: (updatedGift) => {
-      queryClient.setQueryData<Gift[]>(["gifts"], (prev = []) =>
-        prev.map((g) => (g.id === updatedGift.id ? updatedGift : g))
-      );
-      queryClient.setQueryData<Gift[]>(["gifts", "visible"], (prev = []) => {
-        const filtered = prev.filter((g) => g.id !== updatedGift.id);
-        return updatedGift.visible ? [...filtered, updatedGift] : filtered;
-      });
+  const releaseMutation = useMutation({
+    mutationFn: (id: string) => releaseGiftApi(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["gifts"] });
     },
   });
 
@@ -72,9 +53,6 @@ export function useGifts() {
     mutationFn: (id: string) => deleteGiftApi(id),
     onSuccess: (_, id) => {
       queryClient.setQueryData<Gift[]>(["gifts"], (prev = []) =>
-        prev.filter((g) => g.id !== id)
-      );
-      queryClient.setQueryData<Gift[]>(["gifts", "visible"], (prev = []) =>
         prev.filter((g) => g.id !== id)
       );
     },
@@ -90,23 +68,50 @@ export function useGifts() {
   );
 
   const gifts = giftsQuery.data ?? [];
-  const visibleGifts = visibleGiftsQuery.data ?? [];
 
-  const addGift = (data: Omit<Gift, "id">) => addMutation.mutateAsync(data);
-  const updateGiftFn = (id: string, data: Partial<Omit<Gift, "id">>) =>
-    updateMutation.mutateAsync({ id, data });
+  const addGift = (data: GiftInput) => addMutation.mutateAsync(data);
+  const updateGiftFn = (id: string, data: GiftInput) => updateMutation.mutateAsync({ id, data });
   const deleteGift = (id: string) => deleteMutation.mutateAsync(id);
-  const chooseGift = (id: string, slug?: string) =>
-    chooseMutation.mutateAsync({ id, slug });
+  const releaseGift = (id: string) => releaseMutation.mutateAsync(id);
 
   return {
     gifts,
-    visibleGifts,
     addGift,
     updateGift: updateGiftFn,
     deleteGift,
-    chooseGift,
+    releaseGift,
     toggleVisible,
-    isLoading: giftsQuery.isLoading || visibleGiftsQuery.isLoading
+    isLoading: giftsQuery.isLoading,
+  };
+}
+
+export function useInvitationGifts(slug: string | undefined) {
+  const queryClient = useQueryClient();
+  const queryKey = ["gifts", "invitation", slug];
+
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => {
+      if (!slug) throw new Error("Slug is required");
+      const data = await getGiftsForInvitation(slug);
+      return data.map(mapRsvpGift);
+    },
+    enabled: !!slug,
+  });
+
+  const chooseMutation = useMutation({
+    mutationFn: (id: string) => {
+      if (!slug) throw new Error("Slug is required");
+      return chooseGiftApi(id, slug);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey });
+    },
+  });
+
+  return {
+    gifts: query.data ?? [],
+    isLoading: query.isLoading,
+    chooseGift: (id: string) => chooseMutation.mutateAsync(id),
   };
 }

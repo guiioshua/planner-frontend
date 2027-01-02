@@ -23,7 +23,7 @@ export function usePix() {
     });
 
     const saveConfigMutation = useMutation({
-        mutationFn: (payload: { pixKey: string; receiverName?: string }) =>
+        mutationFn: (payload: { pixKey: string; receiverName: string }) =>
             savePixConfig(payload),
         onSuccess: (updated) => {
             queryClient.setQueryData<PixConfigApi>(["pixConfig"], updated);
@@ -31,7 +31,7 @@ export function usePix() {
     });
 
     const createTransactionMutation = useMutation({
-        mutationFn: (payload: { invitationId: string; amount: number }) =>
+        mutationFn: (payload: { invitationSlug: string; amount: number }) =>
             createPixTransaction(payload),
         onSuccess: (newTx) => {
             queryClient.setQueryData<PixTransactionApi[]>(
@@ -76,9 +76,9 @@ export function usePix() {
         isLoadingTransactions: transactionsQuery.isLoading,
         confirmedTotal,
         pendingTotal,
-        saveConfig: (payload: { pixKey: string; receiverName?: string }) =>
+        saveConfig: (payload: { pixKey: string; receiverName: string }) =>
             saveConfigMutation.mutateAsync(payload),
-        createTransaction: (payload: { invitationId: string; amount: number }) =>
+        createTransaction: (payload: { invitationSlug: string; amount: number }) =>
             createTransactionMutation.mutateAsync(payload),
         updateStatus: (id: string, status: "PENDENTE" | "CONFIRMADO") =>
             updateStatusMutation.mutateAsync({ id, status }),
