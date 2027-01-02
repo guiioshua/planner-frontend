@@ -68,7 +68,7 @@ export function GiftFormDialog({ open, onOpenChange, editing, onSave }: GiftForm
                     <div>
                         <Label>Categoria</Label>
                         <Input value={category} onChange={(e) => setCategory(e.target.value)} />
-                        <p className="text-[10px] text-muted-foreground mt-1">Uma única categoria. Em branco, o presente fica visível para todos os convites.</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">Insira uma única categoria. Caso vazio, o presente fica visível para todos os convidados.</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <Switch checked={visible} onCheckedChange={setVisible} />
