@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Table, TableBody, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Plus } from "lucide-react";
+import { ImageIcon, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError, errorMessage } from "@/lib/api";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { InvitationTableRow } from "@/components/invitations/InvitationTableRow";
 import { InvitationFormDialog } from "@/components/invitations/InvitationFormDialog";
+import { InvitationCoversDialog } from "@/components/invitations/InvitationCoversDialog";
 
 type FilterTab = "all" | "standard" | "godparent";
 
@@ -21,6 +22,7 @@ export default function Invitations() {
   const { invitations, addInvitation, updateInvitation, deleteInvitation } = useApp();
   const [filter, setFilter] = useState<FilterTab>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [coversOpen, setCoversOpen] = useState(false);
   const [editing, setEditing] = useState<Invitation | null>(null);
   const [deleting, setDeleting] = useState<Invitation | null>(null);
 
@@ -42,13 +44,13 @@ export default function Invitations() {
     setDialogOpen(true);
   }
 
-  async function handleSave(data: Omit<Invitation, "id" | "slug" | "createdAt">, file?: File) {
+  async function handleSave(data: Omit<Invitation, "id" | "slug" | "createdAt">) {
     try {
       if (editing) {
-        await updateInvitation(editing.id, data, file);
+        await updateInvitation(editing.id, data);
         toast.success("Convite atualizado");
       } else {
-        await addInvitation(data, file);
+        await addInvitation(data);
         toast.success("Convite criado");
       }
       setDialogOpen(false);
@@ -103,9 +105,14 @@ export default function Invitations() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-serif">Convites</h1>
-        <Button variant="outline" className="border-foreground/20" onClick={openCreate}>
-          <Plus className="h-4 w-4 mr-2" /> Novo Convite
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" className="border-foreground/20" onClick={() => setCoversOpen(true)}>
+            <ImageIcon className="h-4 w-4 mr-2" /> Imagem do convite
+          </Button>
+          <Button variant="outline" className="border-foreground/20" onClick={openCreate}>
+            <Plus className="h-4 w-4 mr-2" /> Novo Convite
+          </Button>
+        </div>
       </div>
 
       <div className="flex gap-2">
@@ -148,6 +155,7 @@ export default function Invitations() {
       </Table>
 
       <InvitationFormDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} onSave={handleSave} />
+      <InvitationCoversDialog open={coversOpen} onOpenChange={setCoversOpen} />
 
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>

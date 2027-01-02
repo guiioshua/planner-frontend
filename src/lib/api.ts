@@ -6,6 +6,12 @@ if (!import.meta.env.VITE_API_BASE_URL && import.meta.env.DEV) {
   console.warn("VITE_API_BASE_URL is not defined. Falling back to localhost for development.");
 }
 
+const BACKEND_ORIGIN = new URL(API_URL, window.location.href).origin;
+
+export function resolveUploadUrl(path: string | null | undefined): string {
+  return path ? `${BACKEND_ORIGIN}${path}` : "";
+}
+
 const GENERIC_ERROR_MESSAGE = "Não foi possível concluir a operação.";
 
 export interface FieldError {
@@ -73,7 +79,6 @@ export interface InvitationApi {
   familyName: string;
   type: "STANDARD" | "GODPARENT";
   slug: string;
-  coverImageUrl: string | null;
   messageBody: string | null;
   categories: string[];
   createdAt: string;
@@ -92,7 +97,6 @@ export interface RsvpInvitationApi {
   slug: string;
   type: "STANDARD" | "GODPARENT";
   coverImageUrl: string | null;
-  messageBody: string | null;
   categories: string[];
   guests: {
     id: string;
@@ -108,8 +112,6 @@ export interface CreateInvitationPayload {
   type: "STANDARD" | "GODPARENT";
   messageBody?: string;
   categories?: string[];
-  /** Fallback URL used when no new coverImage file is uploaded. */
-  coverImageUrl?: string;
   guests?: { id?: string; fullName: string; phone?: string; status: "PENDING" | "CONFIRMED" | "DECLINED"; isChild: boolean }[];
 }
 
@@ -117,36 +119,39 @@ export async function getInvitations(): Promise<InvitationApi[]> {
   return http<InvitationApi[]>("/invitations");
 }
 
-export async function createInvitation(payload: CreateInvitationPayload, coverImage?: File): Promise<InvitationApi> {
-  const formData = new FormData();
-
-  const jsonBlob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-  formData.append("data", jsonBlob);
-
-  if (coverImage) {
-    formData.append("coverImage", coverImage);
-  }
-
+export async function createInvitation(payload: CreateInvitationPayload): Promise<InvitationApi> {
   return http<InvitationApi>("/invitations", {
     method: "POST",
-    body: formData,
+    body: JSON.stringify(payload),
   });
 }
 
-export async function updateInvitation(id: string, payload: CreateInvitationPayload, coverImage?: File): Promise<InvitationApi> {
-  const formData = new FormData();
-
-  const jsonBlob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-  formData.append("data", jsonBlob);
-
-  if (coverImage) {
-    formData.append("coverImage", coverImage);
-  }
-
+export async function updateInvitation(id: string, payload: CreateInvitationPayload): Promise<InvitationApi> {
   return http<InvitationApi>(`/invitations/${id}`, {
     method: "PUT",
-    body: formData,
+    body: JSON.stringify(payload),
   });
+}
+
+export type CoverType = "standard" | "godparent";
+
+export interface InvitationCoversApi {
+  standardUrl: string | null;
+  godparentUrl: string | null;
+}
+
+export async function getInvitationCovers(): Promise<InvitationCoversApi> {
+  return http<InvitationCoversApi>("/invitation-covers");
+}
+
+export async function uploadInvitationCover(type: CoverType, file: File): Promise<InvitationCoversApi> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return http<InvitationCoversApi>(`/invitation-covers/${type}`, { method: "PUT", body: formData });
+}
+
+export async function deleteInvitationCover(type: CoverType): Promise<void> {
+  return http<void>(`/invitation-covers/${type}`, { method: "DELETE" });
 }
 
 export async function deleteInvitation(id: string): Promise<void> {

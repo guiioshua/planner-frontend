@@ -15,11 +15,25 @@ export interface Invitation {
   slug: string;
   familyName: string;
   type: InvitationType;
-  coverImageUrl: string;
   message: string;
   categories: string[];
   people: Person[];
   createdAt: string;
+}
+
+export interface RsvpInvitation {
+  id: string;
+  slug: string;
+  familyName: string;
+  type: InvitationType;
+  coverImageUrl: string;
+  categories: string[];
+  people: Person[];
+}
+
+export interface InvitationCovers {
+  standardUrl: string;
+  godparentUrl: string;
 }
 
 export type GiftStatus = "AVAILABLE" | "CHOSEN";

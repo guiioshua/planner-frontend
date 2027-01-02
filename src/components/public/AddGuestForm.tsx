@@ -4,15 +4,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Plus } from "lucide-react";
-import { addGuestToInvitation, errorMessage } from "@/lib/api";
+import { errorMessage } from "@/lib/api";
 import { toast } from "sonner";
 
 interface AddGuestFormProps {
-    slug: string;
-    onAdded: () => void;
+    onAdd: (guest: { fullName: string; phone: string; isChild: boolean }) => Promise<void>;
 }
 
-export function AddGuestForm({ slug, onAdded }: AddGuestFormProps) {
+export function AddGuestForm({ onAdd }: AddGuestFormProps) {
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
     const [isChild, setIsChild] = useState(false);
@@ -23,18 +22,12 @@ export function AddGuestForm({ slug, onAdded }: AddGuestFormProps) {
         if (!name.trim()) return;
         setIsAdding(true);
         try {
-            await addGuestToInvitation(slug, {
-                fullName: name,
-                phone,
-                isChild,
-                status: "confirmed"
-            });
+            await onAdd({ fullName: name, phone, isChild });
             toast.success("Pessoa adicionada!");
             setName("");
             setPhone("");
             setIsChild(false);
             setIsExpanded(false);
-            onAdded();
         } catch (error) {
             console.error(error);
             toast.error(errorMessage(error, "Erro ao adicionar pessoa"));

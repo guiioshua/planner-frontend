@@ -11,3 +11,14 @@ export const RSVP_STATUS_COLORS: Record<RSVPStatus, string> = {
     confirmed: "bg-success/20 text-success border-success/30",
     declined: "bg-destructive/20 text-destructive border-destructive/30",
 };
+
+export const PREVIEW_MESSAGE_SOURCE = "invitation-preview";
+
+export interface PreviewMessage {
+    source: typeof PREVIEW_MESSAGE_SOURCE;
+    tipo: "standard" | "godparent";
+    capa: string;
+}
+
+export const DEFAULT_INVITATION_MESSAGE =
+    "Olá! Temos um convite especial para você 💌 Confirme sua presença pelo link:";

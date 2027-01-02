@@ -34,8 +34,8 @@ export function useInvitations() {
   });
 
   const addMutation = useMutation({
-    mutationFn: (data: { payload: CreateInvitationPayload, file?: File }) =>
-      createInvitation(data.payload, data.file).then(mapInvitation),
+    mutationFn: (payload: CreateInvitationPayload) =>
+      createInvitation(payload).then(mapInvitation),
     onSuccess: (newInvitation) => {
       queryClient.setQueryData<Invitation[]>(["invitations"], (prev = []) => [
         ...prev,
@@ -45,8 +45,8 @@ export function useInvitations() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (args: { id: string; payload: CreateInvitationPayload, file?: File }) =>
-      updateInvitation(args.id, args.payload, args.file).then(mapInvitation),
+    mutationFn: (args: { id: string; payload: CreateInvitationPayload }) =>
+      updateInvitation(args.id, args.payload).then(mapInvitation),
     onSuccess: (updatedInvitation) => {
       queryClient.setQueryData<Invitation[]>(["invitations"], (prev = []) =>
         prev.map((inv) => (inv.id === updatedInvitation.id ? updatedInvitation : inv))
@@ -101,19 +101,18 @@ export function useInvitations() {
     confirmedChildren: allGuests.filter((g) => g.isChild && g.status === "confirmed").length,
   };
 
-  const addInvitation = (data: Omit<Invitation, "id" | "slug" | "createdAt">, file?: File) => {
+  const addInvitation = (data: Omit<Invitation, "id" | "slug" | "createdAt">) => {
     const payload: CreateInvitationPayload = {
       familyName: data.familyName,
       type: data.type === "godparent" ? "GODPARENT" : "STANDARD",
       messageBody: data.message,
       categories: data.categories,
-      coverImageUrl: data.coverImageUrl || undefined,
       guests: data.people.map(toGuestPayload),
     };
-    return addMutation.mutateAsync({ payload, file });
+    return addMutation.mutateAsync(payload);
   };
 
-  const updateInvitationFn = (id: string, data: Partial<Omit<Invitation, "id" | "slug">>, file?: File) => {
+  const updateInvitationFn = (id: string, data: Partial<Omit<Invitation, "id" | "slug">>) => {
     const current = invitations.find((i) => i.id === id);
     if (!current) throw new Error("Convite não encontrado");
 
@@ -125,11 +124,10 @@ export function useInvitations() {
       type: merged.type === "godparent" ? "GODPARENT" : "STANDARD",
       messageBody: merged.message,
       categories: merged.categories,
-      coverImageUrl: merged.coverImageUrl || undefined,
       guests: merged.people.map(toGuestPayload),
     };
 
-    return updateMutation.mutateAsync({ id, payload, file });
+    return updateMutation.mutateAsync({ id, payload });
   };
 
   const deleteInvitationFn = (id: string) => deleteMutation.mutateAsync(id);

@@ -1,4 +1,4 @@
-import { useState, ClipboardEvent } from "react";
+import { useState } from "react";
 import type { Invitation, InvitationType, RSVPStatus } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,14 +16,14 @@ import {
     Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Plus } from "lucide-react";
-import { ImageUploadArea } from "@/components/invitations/ImageUploadArea";
+import { DEFAULT_INVITATION_MESSAGE } from "@/lib/constants";
 import { PersonRow, type PersonFormData } from "@/components/invitations/PersonRow";
 
 interface InvitationFormDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     editing: Invitation | null;
-    onSave: (data: Omit<Invitation, "id" | "slug" | "createdAt">, file?: File) => Promise<void>;
+    onSave: (data: Omit<Invitation, "id" | "slug" | "createdAt">) => Promise<void>;
 }
 
 export function InvitationFormDialog({ open, onOpenChange, editing, onSave }: InvitationFormDialogProps) {
@@ -32,8 +32,6 @@ export function InvitationFormDialog({ open, onOpenChange, editing, onSave }: In
     const [message, setMessage] = useState("");
     const [categories, setCategories] = useState("");
     const [people, setPeople] = useState<PersonFormData[]>([{ name: "", phone: "", status: "pending", isChild: false }]);
-    const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
-    const [previewUrl, setPreviewUrl] = useState<string>("");
 
     // Reset form when dialog opens
     const [lastOpenState, setLastOpenState] = useState(false);
@@ -46,39 +44,14 @@ export function InvitationFormDialog({ open, onOpenChange, editing, onSave }: In
                 setMessage(editing.message);
                 setCategories(editing.categories ? editing.categories.join(", ") : "");
                 setPeople(editing.people.map((p) => ({ id: p.id, name: p.name, phone: p.phone, status: p.status, isChild: p.isChild })));
-                setPreviewUrl(editing.coverImageUrl);
-                setCoverImageFile(null);
             } else {
                 setFamilyName("");
                 setType("standard");
-                setMessage("");
+                setMessage(DEFAULT_INVITATION_MESSAGE);
                 setCategories("");
                 setPeople([{ name: "", phone: "", status: "pending", isChild: false }]);
-                setCoverImageFile(null);
-                setPreviewUrl("");
             }
         }
-    }
-
-    function handlePaste(e: ClipboardEvent) {
-        if (e.clipboardData.files && e.clipboardData.files.length > 0) {
-            const file = e.clipboardData.files[0];
-            if (file.type.startsWith("image/")) {
-                setCoverImageFile(file);
-                setPreviewUrl(URL.createObjectURL(file));
-                e.preventDefault();
-            }
-        }
-    }
-
-    function handleFileSelected(file: File) {
-        setCoverImageFile(file);
-        setPreviewUrl(URL.createObjectURL(file));
-    }
-
-    function handleClearImage() {
-        setPreviewUrl("");
-        setCoverImageFile(null);
     }
 
     function handlePersonChange(index: number, data: PersonFormData) {
@@ -103,7 +76,6 @@ export function InvitationFormDialog({ open, onOpenChange, editing, onSave }: In
             type,
             message,
             categories: resolvedCategories,
-            coverImageUrl: editing?.coverImageUrl || "",
             people: validPeople.map((p) => ({
                 id: p.id ?? "",
                 name: p.name,
@@ -113,15 +85,15 @@ export function InvitationFormDialog({ open, onOpenChange, editing, onSave }: In
             })),
         };
 
-        await onSave(payload, coverImageFile || undefined);
+        await onSave(payload);
     }
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" onPaste={handlePaste}>
+            <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="font-serif">{editing ? "Editar Convite" : "Novo Convite"}</DialogTitle>
-                    <DialogDescription>Preencha os dados. Cole uma imagem (Ctrl+V) para a capa.</DialogDescription>
+                    <DialogDescription>Preencha os dados do convite.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
                     <div>
@@ -155,8 +127,6 @@ export function InvitationFormDialog({ open, onOpenChange, editing, onSave }: In
                         <Input value={categories} onChange={(e) => setCategories(e.target.value)} placeholder="Ex: Barato, Médio, Caro" />
                         <p className="text-[10px] text-muted-foreground">Separe por vírgula (ex: Barato, Médio, Caro)</p>
                     </div>
-
-                    <ImageUploadArea previewUrl={previewUrl} onFileChange={handleFileSelected} onClear={handleClearImage} />
 
                     <div>
                         <Label>Mensagem Personalizada</Label>

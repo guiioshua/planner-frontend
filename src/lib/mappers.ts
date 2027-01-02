@@ -1,5 +1,5 @@
-import type { Invitation, Gift, Vendor, RSVPStatus } from "@/types";
-import type { InvitationApi, RsvpInvitationApi, GiftApi, RsvpGiftApi, VendorApi } from "@/lib/api";
+import type { Invitation, RsvpInvitation, InvitationCovers, Gift, Vendor, RSVPStatus } from "@/types";
+import { resolveUploadUrl, type InvitationApi, type InvitationCoversApi, type RsvpInvitationApi, type GiftApi, type RsvpGiftApi, type VendorApi } from "@/lib/api";
 
 /** Map backend invitation DTO → frontend Invitation model. */
 export function mapInvitation(api: InvitationApi): Invitation {
@@ -9,7 +9,6 @@ export function mapInvitation(api: InvitationApi): Invitation {
         slug: api.slug,
         familyName: api.familyName,
         type: api.type === "GODPARENT" ? "godparent" : "standard",
-        coverImageUrl: api.coverImageUrl ?? "",
         message: api.messageBody ?? "",
         categories: api.categories,
         createdAt: api.createdAt,
@@ -23,18 +22,15 @@ export function mapInvitation(api: InvitationApi): Invitation {
     };
 }
 
-/** Map public RSVP DTO → frontend Invitation model (no phones, no version). */
-export function mapRsvpInvitation(api: RsvpInvitationApi): Invitation {
+/** Map public RSVP DTO → frontend RsvpInvitation model (no phones, no message). */
+export function mapRsvpInvitation(api: RsvpInvitationApi): RsvpInvitation {
     return {
         id: api.id,
-        version: 0,
         slug: api.slug,
         familyName: api.familyName,
         type: api.type === "GODPARENT" ? "godparent" : "standard",
-        coverImageUrl: api.coverImageUrl ?? "",
-        message: api.messageBody ?? "",
+        coverImageUrl: resolveUploadUrl(api.coverImageUrl),
         categories: api.categories,
-        createdAt: "",
         people: api.guests.map((g) => ({
             id: g.id,
             name: g.fullName,
@@ -42,6 +38,13 @@ export function mapRsvpInvitation(api: RsvpInvitationApi): Invitation {
             status: g.status.toLowerCase() as RSVPStatus,
             isChild: g.isChild,
         })),
+    };
+}
+
+export function mapInvitationCovers(api: InvitationCoversApi): InvitationCovers {
+    return {
+        standardUrl: resolveUploadUrl(api.standardUrl),
+        godparentUrl: resolveUploadUrl(api.godparentUrl),
     };
 }
 
